@@ -273,6 +273,70 @@ public enum StateMachineTypes {
         ) -> Definition<State, Event, SideEffect> {
             Definition(initialState: initialState, components: components)
         }
+
+        // The overloads below add control-flow support (`for`, `if`, `if`/`else`)
+        // to definition blocks, so components can be produced from runtime data:
+        //
+        //     StateMachine {
+        //         initialState(first)
+        //         for state in states {
+        //             state(state) { ... }
+        //         }
+        //     }
+        //
+        // `buildExpression` lifts each component expression to `[Component]`,
+        // giving every statement (single components, loops, and conditionals) a
+        // uniform partial-result type. The variadic `buildBlock` above is
+        // retained for source compatibility with direct callers.
+
+        public static func buildExpression<State>(
+            _ initialState: InitialState<State>
+        ) -> InitialState<State> {
+            initialState
+        }
+
+        public static func buildExpression<State, Event, SideEffect>(
+            _ component: Component<State, Event, SideEffect>
+        ) -> [Component<State, Event, SideEffect>] {
+            [component]
+        }
+
+        public static func buildBlock<State, Event, SideEffect>(
+            _ initialState: InitialState<State>,
+            _ componentGroups: [Component<State, Event, SideEffect>]...
+        ) -> Definition<State, Event, SideEffect> {
+            Definition(initialState: initialState, components: Array(componentGroups.joined()))
+        }
+
+        public static func buildBlock<State, Event, SideEffect>(
+            _ componentGroups: [Component<State, Event, SideEffect>]...
+        ) -> [Component<State, Event, SideEffect>] {
+            Array(componentGroups.joined())
+        }
+
+        public static func buildArray<State, Event, SideEffect>(
+            _ componentGroups: [[Component<State, Event, SideEffect>]]
+        ) -> [Component<State, Event, SideEffect>] {
+            Array(componentGroups.joined())
+        }
+
+        public static func buildOptional<State, Event, SideEffect>(
+            _ componentGroup: [Component<State, Event, SideEffect>]?
+        ) -> [Component<State, Event, SideEffect>] {
+            componentGroup ?? []
+        }
+
+        public static func buildEither<State, Event, SideEffect>(
+            first componentGroup: [Component<State, Event, SideEffect>]
+        ) -> [Component<State, Event, SideEffect>] {
+            componentGroup
+        }
+
+        public static func buildEither<State, Event, SideEffect>(
+            second componentGroup: [Component<State, Event, SideEffect>]
+        ) -> [Component<State, Event, SideEffect>] {
+            componentGroup
+        }
     }
 
     public struct InitialState<State> {
@@ -293,6 +357,34 @@ public enum StateMachineTypes {
             _ events: [EventHandler<State, Event, SideEffect>]...
         ) -> [EventHandler<State, Event, SideEffect>] {
             Array(events.joined())
+        }
+
+        // Control-flow support (`for`, `if`, `if`/`else`) inside `state { ... }`
+        // blocks, mirroring `DefinitionBuilder`. No `buildExpression` is needed
+        // here: `on(...)` already produces `[EventHandler]`.
+
+        public static func buildArray<State, Event, SideEffect>(
+            _ eventGroups: [[EventHandler<State, Event, SideEffect>]]
+        ) -> [EventHandler<State, Event, SideEffect>] {
+            Array(eventGroups.joined())
+        }
+
+        public static func buildOptional<State, Event, SideEffect>(
+            _ events: [EventHandler<State, Event, SideEffect>]?
+        ) -> [EventHandler<State, Event, SideEffect>] {
+            events ?? []
+        }
+
+        public static func buildEither<State, Event, SideEffect>(
+            first events: [EventHandler<State, Event, SideEffect>]
+        ) -> [EventHandler<State, Event, SideEffect>] {
+            events
+        }
+
+        public static func buildEither<State, Event, SideEffect>(
+            second events: [EventHandler<State, Event, SideEffect>]
+        ) -> [EventHandler<State, Event, SideEffect>] {
+            events
         }
     }
 
